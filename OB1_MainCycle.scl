@@ -1,0 +1,53 @@
+ORGANIZATION_BLOCK "OB1"
+TITLE = Main Cycle Program
+VERSION : 0.1
+
+// VULNERABILITY: Poor error handling, unchecked function calls
+
+VAR_TEMP
+    RetVal : INT;
+    AuthResult : BOOL;
+    ProcessStatus : INT;
+END_VAR
+
+BEGIN
+    
+    // VULNERABILITY: Unchecked return values
+    CALL "FC_UserAuthentication" (
+        Username := 'admin',
+        Password := 'password',
+        AccessGranted => AuthResult
+    );
+    // No check if authentication succeeded
+    
+    // VULNERABILITY: Proceeding without validating auth
+    CALL "FB_ProcessControl" (
+        StartProcess := TRUE,
+        SetTemperature := 999.9,      // VULNERABILITY: Extreme value
+        SetPressure := -100.0          // VULNERABILITY: Negative pressure
+    );
+    
+    // VULNERABILITY: Ignoring error codes
+    RetVal := "FC_BufferOverflow" (
+        InputData := "DB_ProcessData".ArrayBuffer,
+        DataLength := 1000,            // VULNERABILITY: Exceeds buffer size
+        TargetIndex := -1              // VULNERABILITY: Negative index
+    );
+    // RetVal not checked
+    
+    // VULNERABILITY: No exception handling
+    // VULNERABILITY: No watchdog timer reset
+    // VULNERABILITY: No safety state on error
+    
+    // VULNERABILITY: Critical operations without confirmation
+    CALL "FC_CommandExecution" (
+        CommandString := 'DELETE',
+        FilePath := '/system/',
+        UserInput := '*.*'             // VULNERABILITY: Dangerous wildcard
+    );
+    
+    // VULNERABILITY: Safety override without proper authorization
+    "DB_ProcessData".SafetyOverride := TRUE;
+    "DB_ProcessData".EmergencyStop := FALSE;
+    
+END_ORGANIZATION_BLOCK

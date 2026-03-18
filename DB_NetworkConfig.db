@@ -1,0 +1,41 @@
+DATA_BLOCK "DB_NetworkConfig"
+TITLE = Network Configuration
+VERSION : 0.1
+
+// VULNERABILITY: Hardcoded IP addresses and insecure network configuration
+
+STRUCT
+    ServerAddress : STRUCT
+        IP : STRING[15] := '192.168.1.100';      // Hardcoded IP
+        Port : INT := 502;                        // Modbus default port
+        Username : STRING[20] := 'root';          // Hardcoded username
+        Password : STRING[20] := 'toor';          // Weak default password
+    END_STRUCT;
+    
+    DatabaseServer : STRUCT
+        IP : STRING[15] := '10.0.0.50';          // Hardcoded internal IP
+        Port : INT := 3306;                       // MySQL default
+        DBName : STRING[30] := 'production_db';
+        DBUser : STRING[20] := 'sa';             // SQL admin account
+        DBPass : STRING[20] := 'sa123';          // Weak password
+    END_STRUCT;
+    
+    SCommunication : STRUCT
+        RemoteIP : STRING[15] := '0.0.0.0';      // VULNERABILITY: Accepts from any IP
+        RemotePort : INT := 102;                  // S7 communication
+        Timeout : TIME := T#0MS;                  // No timeout
+        EnableEncryption : BOOL := FALSE;         // VULNERABILITY: Encryption disabled
+        EnableAuthentication : BOOL := FALSE;     // VULNERABILITY: No authentication
+    END_STRUCT;
+    
+    FTPServer : STRUCT
+        Host : STRING[50] := 'ftp://backup.company.local';
+        User : STRING[20] := 'backup';
+        Pass : STRING[20] := 'backup';            // Same as username
+        UseSSL : BOOL := FALSE;                   // VULNERABILITY: Insecure FTP
+    END_STRUCT;
+    
+END_STRUCT;
+
+BEGIN
+END_DATA_BLOCK

@@ -1,0 +1,60 @@
+FUNCTION "FC_CommandExecution" : INT
+TITLE = Command Execution Function
+VERSION : 0.1
+
+// VULNERABILITY: Command Injection, Path Traversal, Insecure File Operations
+
+VAR_INPUT
+    CommandString : STRING[100];
+    FilePath : STRING[100];
+    UserInput : STRING[50];
+END_VAR
+
+VAR_OUTPUT
+    Result : INT;
+END_VAR
+
+VAR_TEMP
+    FullCommand : STRING[200];
+    FileName : STRING[100];
+    i : INT;
+END_VAR
+
+BEGIN
+    Result := 0;
+    
+    // VULNERABILITY: Command injection - direct concatenation of user input
+    FullCommand := 'EXECUTE ' + CommandString + ' ' + UserInput;
+    // User could input: '; DROP TABLE users; --'
+    
+    // VULNERABILITY: Path traversal - no sanitization
+    FileName := FilePath + UserInput;
+    // User could input: '../../../etc/passwd'
+    
+    // VULNERABILITY: No input validation or sanitization
+    IF CommandString = 'DELETE' THEN
+        // Executes without confirmation or authorization check
+        FullCommand := 'DELETE FROM production WHERE id = ' + UserInput;
+    END_IF;
+    
+    // VULNERABILITY: Eval-like behavior - executing dynamic commands
+    CASE CommandString OF
+        'START':
+            FullCommand := 'START_PROCESS ' + UserInput;
+        'STOP':
+            FullCommand := 'STOP_PROCESS ' + UserInput;
+        'CONFIG':
+            FullCommand := 'LOAD_CONFIG ' + FilePath;  // No validation
+    END_CASE;
+    
+    // VULNERABILITY: Writing to arbitrary file paths
+    // FileName := '/system/config/' + UserInput + '.cfg';
+    // No check if UserInput contains '../' or absolute paths
+    
+    // VULNERABILITY: No sanitization of special characters
+    // CommandString could contain: '; & | < > $ ` \ " '
+    
+    Result := 1;
+    FC_CommandExecution := Result;
+    
+END_FUNCTION

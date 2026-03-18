@@ -1,0 +1,54 @@
+FUNCTION "FC_BufferOverflow" : INT
+TITLE = Buffer Handling Function
+VERSION : 0.1
+
+// VULNERABILITY: Buffer Overflow, Array Index Out of Bounds
+
+VAR_INPUT
+    InputData : ARRAY[0..49] OF INT;
+    DataLength : INT;
+    TargetIndex : INT;
+END_VAR
+
+VAR_OUTPUT
+    Status : INT;
+END_VAR
+
+VAR_TEMP
+    LocalBuffer : ARRAY[0..99] OF INT;
+    i : INT;
+    CopySize : INT;
+END_VAR
+
+BEGIN
+    Status := 0;
+    
+    // VULNERABILITY: No bounds checking on DataLength
+    CopySize := DataLength;
+    
+    // VULNERABILITY: Array index not validated - can cause buffer overflow
+    FOR i := 0 TO CopySize DO
+        LocalBuffer[i] := InputData[i];  // Can exceed array bounds
+    END_FOR;
+    
+    // VULNERABILITY: TargetIndex not validated
+    "DB_ProcessData".ArrayBuffer[TargetIndex] := InputData[0];  // Unchecked index
+    
+    // VULNERABILITY: Off-by-one error
+    FOR i := 0 TO 100 DO  // Array is 0..99, this goes to 100
+        LocalBuffer[i] := i;
+    END_FOR;
+    
+    // VULNERABILITY: Negative index not checked
+    IF TargetIndex < 0 THEN
+        LocalBuffer[TargetIndex] := 999;  // Unsafe memory access
+    END_IF;
+    
+    // VULNERABILITY: Integer overflow in array indexing
+    i := TargetIndex * 1000;
+    LocalBuffer[i] := 123;  // Can overflow and access wrong memory
+    
+    Status := 1;
+    FC_BufferOverflow := Status;
+    
+END_FUNCTION

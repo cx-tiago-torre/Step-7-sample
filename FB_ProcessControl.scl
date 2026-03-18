@@ -1,0 +1,77 @@
+FUNCTION_BLOCK "FB_ProcessControl"
+TITLE = Main Process Control Block
+VERSION : 0.1
+
+// VULNERABILITY: Race Conditions, TOCTOU, Integer Overflow
+
+VAR_INPUT
+    StartProcess : BOOL;
+    StopProcess : BOOL;
+    SetTemperature : REAL;
+    SetPressure : REAL;
+END_VAR
+
+VAR_OUTPUT
+    ProcessRunning : BOOL;
+    ErrorCode : INT;
+END_VAR
+
+VAR
+    InternalState : INT;
+    Counter : INT;
+    LastCheck : TIME;
+    SafetyCheckPassed : BOOL;
+END_VAR
+
+VAR_TEMP
+    TempValue : REAL;
+    PressureValue : REAL;
+    CalculatedValue : INT;
+END_VAR
+
+BEGIN
+    // VULNERABILITY: Race condition - check and use not atomic
+    IF SafetyCheckPassed THEN
+        // Another thread could change SafetyCheckPassed here
+        ProcessRunning := TRUE;
+        // TOCTOU vulnerability - time gap between check and use
+    END_IF;
+    
+    // VULNERABILITY: Integer overflow not checked
+    Counter := Counter + 1;
+    IF Counter > 32767 THEN  // Only checks after overflow already happened
+        Counter := 0;
+    END_IF;
+    
+    // VULNERABILITY: No validation of input ranges
+    "DB_ProcessData".Temperature.Setpoint := SetTemperature;  // No bounds check
+    "DB_ProcessData".Pressure.Setpoint := SetPressure;        // Can exceed safety limits
+    
+    // VULNERABILITY: Division by zero not prevented
+    TempValue := "DB_ProcessData".Temperature.Current;
+    CalculatedValue := REAL_TO_INT(1000.0 / TempValue);  // TempValue could be 0
+    
+    // VULNERABILITY: Unsafe type conversion - data loss
+    PressureValue := 999999.9;
+    CalculatedValue := REAL_TO_INT(PressureValue);  // Truncation without validation
+    
+    // VULNERABILITY: Logic error - stop can be ignored if start is also true
+    IF StartProcess THEN
+        ProcessRunning := TRUE;
+    END_IF;
+    
+    IF StopProcess THEN
+        ProcessRunning := FALSE;
+    END_IF;
+    
+    // VULNERABILITY: No emergency stop check before proceeding
+    // Missing: IF "DB_ProcessData".EmergencyStop THEN RETURN; END_IF;
+    
+    // VULNERABILITY: State machine can reach invalid state
+    InternalState := InternalState + 1;
+    // No bounds checking - can reach undefined states
+    
+    // VULNERABILITY: No timeout on process operations
+    // Process could run indefinitely without supervision
+    
+END_FUNCTION_BLOCK

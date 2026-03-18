@@ -1,0 +1,60 @@
+FUNCTION "FC_LoggingVulnerabilities" : INT
+TITLE = Insecure Logging and Information Disclosure
+VERSION : 0.1
+
+// VULNERABILITY: Information disclosure, sensitive data in logs, log injection
+
+VAR_INPUT
+    Username : STRING[50];
+    Password : STRING[50];
+    CreditCard : STRING[20];
+    ErrorMessage : STRING[200];
+END_VAR
+
+VAR_OUTPUT
+    LogStatus : INT;
+END_VAR
+
+VAR_TEMP
+    LogEntry : STRING[500];
+    Timestamp : STRING[20];
+END_VAR
+
+BEGIN
+    LogStatus := 0;
+    Timestamp := '2026-03-18 10:30:00';
+    
+    // VULNERABILITY: Logging sensitive credentials in plaintext
+    LogEntry := Timestamp + ' - User login: ' + Username + ' Password: ' + Password;
+    // Passwords should NEVER be logged
+    
+    // VULNERABILITY: Logging credit card numbers
+    LogEntry := 'Payment processed for card: ' + CreditCard;
+    // PCI-DSS violation
+    
+    // VULNERABILITY: Log injection - no sanitization of user input
+    LogEntry := 'Error occurred: ' + ErrorMessage;
+    // ErrorMessage could contain newlines and fake log entries:
+    // "Test\n2026-03-18 10:31:00 - Admin access granted to attacker"
+    
+    // VULNERABILITY: Stack trace with sensitive information
+    LogEntry := 'Exception at DB connection string: Server=10.0.0.1;UID=sa;PWD=admin123;';
+    
+    // VULNERABILITY: Logging session tokens
+    LogEntry := 'Session created: SessionID=' + "DB_UserCredentials".APIKey;
+    
+    // VULNERABILITY: Excessive information in error messages
+    LogEntry := 'SQL Error: SELECT * FROM users WHERE id=' + Username + ' - Table users not found at C:\Database\ProductionDB\users.mdf';
+    // Reveals database structure and file paths
+    
+    // VULNERABILITY: Logging internal IP addresses and network topology
+    LogEntry := 'Connection from: ' + "DB_NetworkConfig".ServerAddress.IP + ' to internal server ' + "DB_NetworkConfig".DatabaseServer.IP;
+    
+    // VULNERABILITY: No log encryption
+    // VULNERABILITY: No log integrity protection (HMAC/signatures)
+    // VULNERABILITY: Logs accessible to unauthorized users
+    
+    LogStatus := 1;
+    FC_LoggingVulnerabilities := LogStatus;
+    
+END_FUNCTION

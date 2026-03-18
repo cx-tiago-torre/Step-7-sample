@@ -1,0 +1,62 @@
+{
+  "project": {
+    "name": "Step7_SAST_Test_Project",
+    "version": "1.0",
+    "type": "SIMATIC_S7",
+    "created": "2026-03-18",
+    "author": "Security Testing Team",
+    "description": "Vulnerable Step7 code for SAST scanner accuracy testing"
+  },
+  "hardware": {
+    "plc_type": "S7-1500",
+    "cpu": "CPU 1516-3 PN/DP",
+    "firmware": "V2.8"
+  },
+  "compile_settings": {
+    "optimize": false,
+    "warnings_as_errors": false,
+    "strict_type_checking": false,
+    "allow_unsafe_blocks": true
+  },
+  "security_notes": {
+    "warning": "This project contains intentional vulnerabilities",
+    "purpose": "SAST scanner testing only",
+    "deployment_prohibited": true,
+    "vulnerability_count": 50,
+    "cwe_categories": 18
+  },
+  "file_manifest": {
+    "data_blocks": [
+      "DB_UserCredentials.db",
+      "DB_ProcessData.db",
+      "DB_NetworkConfig.db"
+    ],
+    "scl_functions": [
+      "FC_UserAuthentication.scl",
+      "FC_BufferOverflow.scl",
+      "FB_ProcessControl.scl",
+      "FC_CommandExecution.scl",
+      "FC_InsecureCrypto.scl",
+      "FC_LoggingVulnerabilities.scl",
+      "OB1_MainCycle.scl"
+    ],
+    "stl_awl_functions": [
+      "FC_UnsafeMemoryAccess.awl",
+      "FC_TimingAttack.awl",
+      "FB_CriticalSection.awl",
+      "FC_IntegerVulnerabilities.awl"
+    ]
+  },
+  "vulnerability_matrix": {
+    "hardcoded_credentials": ["DB_UserCredentials.db", "DB_NetworkConfig.db", "FC_UserAuthentication.scl"],
+    "sql_injection": ["FC_UserAuthentication.scl"],
+    "buffer_overflow": ["FC_BufferOverflow.scl", "FC_UnsafeMemoryAccess.awl"],
+    "command_injection": ["FC_CommandExecution.scl"],
+    "race_conditions": ["FB_ProcessControl.scl", "FB_CriticalSection.awl"],
+    "integer_overflow": ["FC_IntegerVulnerabilities.awl", "FB_ProcessControl.scl"],
+    "weak_crypto": ["FC_InsecureCrypto.scl", "FC_TimingAttack.awl"],
+    "information_disclosure": ["FC_LoggingVulnerabilities.scl"],
+    "timing_attacks": ["FC_TimingAttack.awl"],
+    "missing_validation": ["FB_ProcessControl.scl", "FC_CommandExecution.scl"]
+  }
+}

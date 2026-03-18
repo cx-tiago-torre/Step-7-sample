@@ -1,0 +1,83 @@
+FUNCTION_BLOCK "FB_CriticalSection"
+TITLE = Critical Section Without Protection
+VERSION : 0.1
+
+// VULNERABILITY: Race conditions, missing synchronization, TOCTOU
+
+VAR_INPUT
+    Enable : BOOL;
+    Value : INT;
+END_VAR
+
+VAR_OUTPUT  
+    Status : INT;
+END_VAR
+
+VAR
+    SharedCounter : INT;
+    ResourceLocked : BOOL;
+    CriticalData : INT;
+END_VAR
+
+VAR_TEMP
+    LocalValue : INT;
+END_VAR
+
+BEGIN
+    
+    // VULNERABILITY: Check-then-act race condition
+    A     #ResourceLocked          // Check if locked
+    JC    LOCKED                   // Skip if locked
+    
+    // VULNERABILITY: Non-atomic operation - gap between check and lock
+    // Another task could lock here
+    
+    SET   
+    =     #ResourceLocked          // Lock resource - but too late!
+    
+    // VULNERABILITY: Shared counter without protection
+    L     #SharedCounter
+    INC   1                        // VULNERABILITY: Not atomic
+    T     #SharedCounter           // Lost updates possible
+    
+    // VULNERABILITY: TOCTOU - Time Of Check Time Of Use
+    L     #SharedCounter
+    L     100
+    <I                             // Check value
+    JCN   SKIP_WRITE
+    
+    // Gap here - value could change before use
+    L     #SharedCounter           // VULNERABILITY: Value may have changed
+    L     #Value
+    +I
+    T     #CriticalData            // Use potentially stale value
+    
+SKIP_WRITE:
+    
+    // VULNERABILITY: Write without read-modify-write protection  
+    L     "DB_ProcessData".Temperature.Current
+    L     10.0
+    +R
+    T     "DB_ProcessData".Temperature.Current  // VULNERABILITY: Not atomic
+    
+    // VULNERABILITY: Forgot to unlock - deadlock risk
+    // Missing: CLR =  #ResourceLocked
+    
+    L     0
+    T     #Status
+    JU    END_FB
+    
+LOCKED:
+    // VULNERABILITY: Busy-wait without backoff
+    NOP   0
+    // Just returns - no delay, wastes CPU
+    
+    L     -1  
+    T     #Status
+    
+END_FB:
+
+    // VULNERABILITY: Multiple exit points with different lock states
+    // Resource may remain locked on some paths
+    
+END_FUNCTION_BLOCK

@@ -1,0 +1,35 @@
+DATA_BLOCK "DB_ProcessData"
+TITLE = Process Control Data
+VERSION : 0.1
+
+// VULNERABILITY: Insufficient bounds checking and unsafe defaults
+
+STRUCT
+    Temperature : STRUCT
+        Current : REAL := 0.0;
+        Setpoint : REAL := 150.0;
+        MaxLimit : REAL := 999999.9;  // Unrealistic upper bound
+        MinLimit : REAL := -999999.9; // No realistic lower bound
+    END_STRUCT;
+    
+    Pressure : STRUCT
+        Current : REAL := 0.0;
+        Setpoint : REAL := 100.0;
+        MaxLimit : REAL := 0.0;      // VULNERABILITY: Max less than setpoint
+        MinLimit : REAL := 0.0;
+    END_STRUCT;
+    
+    FlowRate : STRUCT
+        Current : REAL;              // Uninitialized value
+        Setpoint : REAL;             // Uninitialized value
+        MaxLimit : REAL := 1.0E+38;  // Extreme value
+    END_STRUCT;
+    
+    ArrayBuffer : ARRAY[0..99] OF INT;  // Used without bounds checking
+    SafetyOverride : BOOL := FALSE;
+    EmergencyStop : BOOL := FALSE;
+    
+END_STRUCT;
+
+BEGIN
+END_DATA_BLOCK

@@ -1,0 +1,101 @@
+FUNCTION "FC_IntegerVulnerabilities" : INT
+TITLE = Integer Overflow and Underflow Vulnerabilities
+VERSION : 0.1
+
+// VULNERABILITY: Integer overflow, underflow, truncation, sign errors
+
+VAR_INPUT
+    InputA : INT;
+    InputB : INT;
+    LargeValue : DINT;
+    UnsignedVal : DWORD;
+END_VAR
+
+VAR_OUTPUT
+    Result : INT;
+END_VAR
+
+VAR_TEMP
+    TempResult : INT;
+    Index : INT;
+    Size : INT;
+END_VAR
+
+BEGIN
+    
+    // VULNERABILITY: Integer overflow in addition
+    L     #InputA
+    L     #InputB  
+    +I                             // VULNERABILITY: No overflow check
+    T     #TempResult              // Result wraps around
+    
+    // VULNERABILITY: Integer underflow in subtraction
+    L     0
+    L     #InputB
+    -I                             // VULNERABILITY: Can underflow to negative
+    T     #Index                   // Used as array index - dangerous!
+    
+    // VULNERABILITY: Multiplication overflow
+    L     #InputA
+    L     #InputB
+    *I                             // VULNERABILITY: Result can exceed INT range
+    T     #Size
+    
+    // VULNERABILITY: Division by zero
+    L     100
+    L     #InputB                  // VULNERABILITY: InputB could be 0
+    /I                             // Causes fault if divisor is 0
+    T     #Result
+    
+    // VULNERABILITY: Truncation from DINT to INT
+    L     #LargeValue              // 32-bit value
+    T     #TempResult              // VULNERABILITY: Truncated to 16-bit
+    
+    // VULNERABILITY: Sign conversion issues
+    L     #UnsignedVal             // Unsigned DWORD
+    T     #Result                  // VULNERABILITY: Stored as signed INT
+    
+    // VULNERABILITY: Negative array index
+    L     #Index                   // Could be negative from underflow
+    LAR1
+    L     W [AR1, P#0.0]          // VULNERABILITY: Negative offset
+    
+    // VULNERABILITY: Off-by-one in loop bounds
+    L     0
+    T     #Index
+    
+LOOP:
+    L     #Index
+    L     #Size                    // VULNERABILITY: Size not validated
+    >I
+    JC    DONE                     // Should be >= not >
+    
+    L     #Index
+    INC   1
+    T     #Index
+    JU    LOOP
+    
+DONE:
+    
+    // VULNERABILITY: Integer wraparound used in security check
+    L     #InputA
+    L     1000
+    +I                             // VULNERABILITY: Could wrap to negative
+    L     0
+    >=I                            // Check fails if wrapped
+    JC    SAFE
+    
+    // Unsafe operation performed
+    SET
+    
+SAFE:
+    
+    // VULNERABILITY: Modulo operation with negative numbers
+    L     #InputA                  // Could be negative
+    L     10
+    MOD                            // VULNERABILITY: Behavior undefined for negatives
+    T     #Index
+    
+    FC_IntegerVulnerabilities := #Result
+    
+END_FUNCTION

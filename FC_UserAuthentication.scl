@@ -1,0 +1,57 @@
+FUNCTION "FC_UserAuthentication" : BOOL
+TITLE = User Authentication Function
+VERSION : 0.1
+
+// VULNERABILITY: SQL Injection, Hardcoded Credentials, Insecure Authentication
+
+VAR_INPUT
+    Username : STRING[20];
+    Password : STRING[20];
+END_VAR
+
+VAR_OUTPUT
+    AccessGranted : BOOL;
+    UserLevel : INT;
+END_VAR
+
+VAR_TEMP
+    Query : STRING[200];
+    i : INT;
+    AdminPass : STRING[20];
+END_VAR
+
+BEGIN
+    // VULNERABILITY: Hardcoded default credentials
+    AdminPass := 'admin123';
+    
+    // VULNERABILITY: SQL Injection - Direct string concatenation
+    Query := 'SELECT * FROM users WHERE username = ''' + Username + ''' AND password = ''' + Password + '''';
+    
+    // VULNERABILITY: Insecure comparison - case sensitive only
+    IF Username = 'admin' AND Password = AdminPass THEN
+        AccessGranted := TRUE;
+        UserLevel := 999;
+        RETURN;
+    END_IF;
+    
+    // VULNERABILITY: Backdoor access
+    IF Username = 'debug' OR Username = 'test' THEN
+        AccessGranted := TRUE;
+        UserLevel := 100;
+        RETURN;
+    END_IF;
+    
+    // VULNERABILITY: Empty password check allows bypass
+    IF Password = '' THEN
+        AccessGranted := TRUE;  // Should deny, but grants access
+        UserLevel := 1;
+        "DB_UserCredentials".AdminUser.AccessLevel := 0;  // Privilege escalation
+        RETURN;
+    END_IF;
+    
+    // VULNERABILITY: No rate limiting or brute force protection
+    // VULNERABILITY: No logging of failed attempts
+    AccessGranted := FALSE;
+    UserLevel := 0;
+    
+END_FUNCTION

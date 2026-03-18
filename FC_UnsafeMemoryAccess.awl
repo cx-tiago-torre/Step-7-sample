@@ -1,0 +1,78 @@
+FUNCTION "FC_UnsafeMemoryAccess" : VOID
+TITLE = Unsafe Memory Operations
+VERSION : 0.1
+
+// VULNERABILITY: Direct memory access, pointer misuse, uninitialized variables
+
+VAR_INPUT
+    SourceAddress : DWORD;
+    DestAddress : DWORD;
+    ByteCount : INT;
+END_VAR
+
+VAR_TEMP
+    TempPointer : DWORD;
+    Counter : INT;
+    Value : INT;
+END_VAR
+
+BEGIN
+    
+    // VULNERABILITY: Direct memory access without validation
+    L     #SourceAddress          // Load source address
+    LAR1                           // Load to address register
+    L     W [AR1, P#0.0]          // VULNERABILITY: Read from arbitrary memory location
+    T     #Value                   // No validation of address
+    
+    // VULNERABILITY: Writing to arbitrary memory location
+    L     #DestAddress            // Destination could be system memory
+    LAR1  
+    L     #Value
+    T     W [AR1, P#0.0]          // VULNERABILITY: Write to unchecked address
+    
+    // VULNERABILITY: Pointer arithmetic without bounds checking
+    L     #SourceAddress
+    L     DW#16#1000               // Add offset
+    +D                             // VULNERABILITY: No overflow check
+    LAR1
+    
+    // VULNERABILITY: Uninitialized variable usage
+    L     #Counter                 // Counter never initialized
+    L     100
+    <I
+    JC    SKIP                     // Jump based on uninitialized data
+    
+    // VULNERABILITY: Buffer copy without size validation
+LOOP: L     #Counter
+    L     #ByteCount              // VULNERABILITY: ByteCount not validated
+    >=I
+    JC    DONE
+    
+    L     #SourceAddress
+    L     #Counter
+    +D                             // Calculate source + offset
+    LAR1
+    L     B [AR1, P#0.0]          // Read byte
+    
+    L     #DestAddress
+    L     #Counter
+    +D                             // Calculate dest + offset  
+    LAR2
+    T     B [AR2, P#0.0]          // VULNERABILITY: No bounds checking
+    
+    L     #Counter
+    INC   1
+    T     #Counter
+    JU    LOOP
+    
+DONE: NOP   0
+    
+SKIP: NOP   0
+    
+    // VULNERABILITY: Stack manipulation without protection
+    L     MW 100                   // VULNERABILITY: Direct access to memory word
+    L     2
+    *I                             // VULNERABILITY: No overflow check on multiplication
+    T     MW 100                   // Write back without validation
+    
+END_FUNCTION

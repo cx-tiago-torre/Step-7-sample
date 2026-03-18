@@ -1,0 +1,46 @@
+FUNCTION "FC_InsecureCrypto" : INT
+TITLE = Insecure Cryptographic Operations
+VERSION : 0.1
+
+// VULNERABILITY: Weak encryption, ECB mode, hardcoded keys
+
+VAR_INPUT
+    PlainText : STRING[100];
+    EncryptionKey : DWORD;
+END_VAR
+
+VAR_OUTPUT
+    CipherText : STRING[100];
+    Status : INT;
+END_VAR
+
+VAR_TEMP
+    i : INT;
+    KeyByte : BYTE;
+    TextByte : BYTE;
+END_VAR
+
+BEGIN
+    Status := 0;
+    
+    // VULNERABILITY: Hardcoded encryption key
+    EncryptionKey := DW#16#12345678;
+    
+    // VULNERABILITY: Simple XOR encryption (easily broken)
+    FOR i := 1 TO 100 DO
+        // VULNERABILITY: ECB mode - same input produces same output
+        TextByte := BYTE_TO_BYTE(STRING_TO_BYTE(PlainText, i));
+        KeyByte := BYTE_TO_BYTE(DWORD_TO_BYTE(EncryptionKey, 1));
+        
+        // VULNERABILITY: Weak XOR cipher
+        CipherText[i] := BYTE_TO_STRING(TextByte XOR KeyByte);
+    END_FOR;
+    
+    // VULNERABILITY: No initialization vector (IV)
+    // VULNERABILITY: No authentication (HMAC)
+    // VULNERABILITY: Reusing the same key for all data
+    
+    Status := 1;
+    FC_InsecureCrypto := Status;
+    
+END_FUNCTION

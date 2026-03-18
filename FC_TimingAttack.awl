@@ -1,0 +1,95 @@
+FUNCTION "FC_TimingAttack" : BOOL
+TITLE = Security Timing Attack Vulnerabilities  
+VERSION : 0.1
+
+// VULNERABILITY: Timing attacks, insecure cryptographic operations
+
+VAR_INPUT
+    InputKey : DWORD;
+    InputPassword : STRING[32];
+END_VAR
+
+VAR_OUTPUT
+    Authenticated : BOOL;
+END_VAR
+
+VAR_TEMP
+    StoredKey : DWORD;
+    StoredPassword : STRING[32];
+    i : INT;
+    Match : BOOL;
+END_VAR
+
+BEGIN
+    
+    // VULNERABILITY: Hardcoded cryptographic key
+    L     DW#16#DEADBEEF          // Hardcoded key
+    T     #StoredKey
+    
+    // VULNERABILITY: Timing attack - early exit on mismatch
+    // Allows attacker to determine correct characters by timing
+    L     #InputKey
+    L     #StoredKey
+    ==D
+    JCN   AUTH_FAIL               // VULNERABILITY: Early exit reveals info
+    
+    // Load hardcoded password
+    L     'SecretPass123'          // VULNERABILITY: Hardcoded password  
+    
+    // VULNERABILITY: Character-by-character comparison
+    // Time taken reveals position of first wrong character
+    L     1
+    T     #i
+    
+CHK_LOOP:
+    L     #i
+    L     32
+    >I
+    JC    AUTH_OK                  // Reached end, must match
+    
+    // VULNERABILITY: Byte-by-byte comparison with early exit
+    L     P##InputPassword
+    L     #i  
+    +D
+    LAR1
+    L     B [AR1, P#0.0]          // Load input char
+    
+    L     P##StoredPassword  
+    L     #i
+    +D
+    LAR1
+    L     B [AR1, P#0.0]          // Load stored char
+    
+    ==I
+    JCN   AUTH_FAIL               // VULNERABILITY: Exit immediately on mismatch
+                                   // Timing reveals how many chars match
+    
+    L     #i
+    INC   1  
+    T     #i
+    JU    CHK_LOOP
+    
+AUTH_OK:
+    SET                            // Set RLO to 1
+    =     #Authenticated
+    JU    END_AUTH
+    
+AUTH_FAIL:
+    CLR                            // Clear RLO to 0
+    =     #Authenticated
+    
+    // VULNERABILITY: No rate limiting
+    // VULNERABILITY: No delay on failed attempts
+    // VULNERABILITY: No logging of auth attempts
+    
+END_AUTH:
+    
+    // VULNERABILITY: Weak random number generation
+    L     MW 0                     // VULNERABILITY: Predictable seed
+    L     1103515245
+    *D
+    L     DW#16#12345
+    +D                             // VULNERABILITY: Linear congruential - weak RNG
+    T     MD 4                     // Store as "random"
+    
+END_FUNCTION
